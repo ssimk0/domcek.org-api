@@ -258,9 +258,9 @@ class UserService extends Service
         }
     }
 
-    public function list($size, $filter)
+    public function list($size, $filter, $role = null)
     {
-        return $this->repository->list($size, $filter);
+        return $this->repository->list($size, $filter, $role);
     }
 
     public function editUser(array $data, $user)

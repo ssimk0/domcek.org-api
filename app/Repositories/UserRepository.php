@@ -66,12 +66,18 @@ class UserRepository extends Repository
         $profile->save();
     }
 
-    public function list($size, $filter)
+    public function list($size, $filter, $role = null)
     {
         $query = DB::table(TableConstants::USERS)
             ->join(TableConstants::PROFILES,
                 TableConstants::PROFILES.'.user_id',
                 TableConstants::USERS.'.id');
+
+        if ($role === 'admin') {
+            $query->where(TableConstants::USERS.'.is_admin', 1);
+        } elseif ($role === 'editor') {
+            $query->where(TableConstants::USERS.'.is_writer', 1);
+        }
 
         return $this->addWhereForFilter($query, $filter, [
             'profiles.first_name',

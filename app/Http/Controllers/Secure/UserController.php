@@ -77,11 +77,13 @@ class UserController extends Controller {
         $data = $request->validate([
             'size' => 'nullable|integer',
             'filter' => 'nullable|string',
+            'role' => 'nullable|string|in:admin,editor',
         ]);
 
         $list = $this->service->list(
             Arr::get($data, 'size', 10),
-            Arr::get($data, 'filter', '%')
+            Arr::get($data, 'filter', '%'),
+            Arr::get($data, 'role')
         );
 
         return $this->jsonResponse($list, 200, 0);
