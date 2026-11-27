@@ -36,7 +36,14 @@ class Controller extends BaseController
 
     protected function validateWithCaptcha(Request $request, $rules)
     {
-        if (!app()->environment('testing')) {
+        $secret = config('services.recaptcha.secret');
+        $enabled = config('services.recaptcha.enabled');
+
+        if (empty($secret) && $enabled) {
+            $this->logDebug('Recaptcha: no secret configured — skipping verification');
+        }
+
+        if (!app()->environment('testing') && $enabled && !empty($secret)) {
             $token = $request->input('g-recaptcha-response') ?? $request->input('recaptcha');
 
             if (empty($token)) {
@@ -45,9 +52,6 @@ class Controller extends BaseController
                     'recaptcha' => ['The recaptcha field is required.'],
                 ]);
             }
-
-            $secret = config('services.recaptcha.secret');
-            $this->logDebug('Recaptcha: secret exists: '.(!empty($secret) ? 'yes' : 'no'));
 
             $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
                 'secret' => $secret,

@@ -13,7 +13,10 @@ return [
     |
     */
     'recaptcha' => [
-        'secret' => env('RECAPTCHA_SECRET_KEY'),
+        // Older deployments configure the secret under INVISIBLE_RECAPTCHA_SECRETKEY.
+        'secret' => env('RECAPTCHA_SECRET_KEY', env('INVISIBLE_RECAPTCHA_SECRETKEY')),
+        // Kill switch: set RECAPTCHA_ENABLED=false to skip captcha verification.
+        'enabled' => env('RECAPTCHA_ENABLED', true),
     ],
 
     'ses' => [
