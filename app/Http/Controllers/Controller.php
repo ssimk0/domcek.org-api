@@ -58,7 +58,8 @@ class Controller extends BaseController
             $result = $response->json();
             $this->logDebug('Recaptcha: google response: '.json_encode($result));
 
-            if (!($result['success'] ?? false) || ($result['score'] ?? 0) < 0.5) {
+            // reCAPTCHA v2 responses carry no "score" (v3 only) — check it only when present.
+            if (!($result['success'] ?? false) || (isset($result['score']) && $result['score'] < 0.5)) {
                 throw ValidationException::withMessages([
                     'recaptcha' => ['Recaptcha verification failed.'],
                 ]);
