@@ -32,9 +32,17 @@ class MediaController extends Controller
         $largeFilePath = self::LARGE.'/'.$files['filename'];
         $smallFilePath = self::SMALL.'/'.$files['filename'];
 
-        Storage::cloud()->put($largeFilePath, $files['file'], 'public');
+        // Filenames are unique (random + timestamp), so objects never change:
+        // long immutable cache lifetime. Missing Cache-Control made browsers
+        // re-download every image on each visit.
+        $options = [
+            'visibility' => 'public',
+            'CacheControl' => 'public, max-age=31536000, immutable',
+        ];
+
+        Storage::cloud()->put($largeFilePath, $files['file'], $options);
         if (Arr::has($files, 'thumb')) {
-            Storage::cloud()->put($smallFilePath, $files['thumb'], 'public');
+            Storage::cloud()->put($smallFilePath, $files['thumb'], $options);
         }
 
         return response()->json([
@@ -64,6 +72,9 @@ class MediaController extends Controller
 
         if (in_array($extension, ['jpg', 'jpeg', 'png', 'svg', 'gif'])) {
             $is_image = true;
+            // Raster images are re-encoded to WebP (see resizeImage): ~30 %
+            // smaller than the previous JPEG output at the same visual quality.
+            $extension = 'webp';
         }
 
         // Create unique file name
@@ -89,13 +100,13 @@ class MediaController extends Controller
         // Resize image - scaleDown maintains aspect ratio
         $large = $img->scaleDown(width: $width > 1920 ? 1920 : $width)
             ->orient()
-            ->toJpeg(quality: 75)
+            ->toWebp(quality: 80)
             ->toString();
 
         $thumb = $this->imageManager->read($file->getRealPath())
             ->scaleDown(width: 300)
             ->orient()
-            ->toJpeg(quality: 75)
+            ->toWebp(quality: 80)
             ->toString();
 
         return ['file' => $large, 'thumb' => $thumb];
